@@ -4,6 +4,8 @@
 
 ---
 
+> 📚 Docs: [Codebase guide](docs/CODEBASE_GUIDE.md) (what every file does) · [How to change anything](docs/HOW_TO_CHANGE_ANYTHING.md) (recipes, keep-in-sync table, troubleshooting)
+
 ## 🌟 Features
 
 | Feature | Status |
