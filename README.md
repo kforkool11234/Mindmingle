@@ -14,6 +14,8 @@
 | Recharts Mood Trend Visualization | ✅ Complete |
 | Anonymous Peer Support | ✅ Complete |
 | Wellness Reminders | ✅ Complete |
+| Goals, progress & achievements | ✅ Complete |
+| Anonymous community feed (post, filter, search, like) | ✅ Complete |
 | Mobile Responsive (all pages) | ✅ Complete |
 | Protected Routes | ✅ Complete |
 | Backend API Tests (Jest/Supertest) | ✅ Complete |
@@ -212,6 +214,8 @@ npm start           # Production start
 ```
 Backend runs on: **http://localhost:3000**
 
+> No MongoDB installed? Run `npm run dev:memory` in `backend/` instead: it starts the API on a throwaway in-memory database.
+
 ### Start Frontend (Terminal 2)
 ```bash
 cd mindmingle_18/frontend
@@ -266,6 +270,14 @@ npm test
 | POST | `/mood-tracking` | JWT | Record mood → 201 |
 | GET | `/mood-history` | JWT | Get user's mood history → 200 |
 | POST | `/peer-support/connect` | JWT | Initiate anonymous connection → 200 |
+| GET | `/goals` | JWT | List own goals → 200 |
+| POST | `/goals` | JWT | Create goal `{title, target}` → 201 |
+| POST | `/goals/:id/progress` | JWT | Add 1 progress (capped at target) → 200 |
+| DELETE | `/goals/:id` | JWT | Delete own goal → 200 |
+| GET | `/achievements` | JWT | Derived achievements + mood streak → 200 |
+| GET | `/community/posts?category=&q=` | JWT | List anonymous posts (newest first, max 50) → 200 |
+| POST | `/community/posts` | JWT | Share post `{body, category}` → 201 |
+| POST | `/community/posts/:id/like` | JWT | Toggle like → 200 |
 | POST | `/reminders` | JWT | Create reminder → 201 |
 | GET | `/reminders` | JWT | List user's reminders → 200 |
 | GET | `/mobile-accessibility` | Public | Mobile support status → 200 |
@@ -308,12 +320,15 @@ curl -X POST http://localhost:3000/api/v1/reminders \
 
 | Token | Value | Usage |
 |---|---|---|
-| Primary | `#4DB6AC` (Teal) | Buttons, accents, icons |
-| Secondary | `#CE93D8` (Lavender) | Secondary actions, highlights |
-| Background | `#F0F4F8` | Page backgrounds |
-| Surface | `#FFFFFF` | Cards, panels |
-| Text Primary | `#212121` | Body text |
-| Text Secondary | `#757575` | Captions, labels |
+| Sage (primary light) | `#A7C4A0` | Accents, active nav, borders |
+| Green (primary) | `#4F7A5C` | Buttons, links |
+| Deep Green | `#2F4F3E` | Headings, hover |
+| Lavender | `#D8C4F0` | Secondary surfaces |
+| Peach | `#F6D9C6` | Highlights |
+| Ivory | `#FAF7F0` | Page background |
+| Fonts | Lora (headings), Nunito Sans (body) | |
+
+Tokens live in `frontend/src/theme/`.
 
 ---
 

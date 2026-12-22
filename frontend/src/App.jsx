@@ -1,10 +1,9 @@
 import React from 'react';
-import { BrowserRouter, Routes, Route, Navigate, Link as RouterLink } from 'react-router-dom';
-import { Box, Container, Typography, Link, Stack } from '@mui/material';
-import Navbar from './components/Navbar';
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import ProtectedRoute from './components/ProtectedRoute';
+import PublicLayout from './layouts/PublicLayout';
+import AppLayout from './layouts/AppLayout';
 
-// Pages
 import LandingPage from './pages/LandingPage';
 import SignUpPage from './pages/SignUpPage';
 import LoginPage from './pages/LoginPage';
@@ -12,103 +11,34 @@ import DashboardPage from './pages/DashboardPage';
 import ExercisesPage from './pages/ExercisesPage';
 import MoodPage from './pages/MoodPage';
 import PeerSupportPage from './pages/PeerSupportPage';
+import GoalsPage from './pages/GoalsPage';
+import CommunityPage from './pages/CommunityPage';
 import RemindersPage from './pages/RemindersPage';
 
 function App() {
   return (
     <BrowserRouter>
-      <Box
-        sx={{
-          display: 'flex',
-          flexDirection: 'column',
-          minHeight: '100vh',
-          backgroundColor: 'background.default',
-        }}
-      >
-        <Navbar />
+      <Routes>
+        <Route element={<PublicLayout />}>
+          <Route path="/" element={<LandingPage />} />
+          <Route path="/signup" element={<SignUpPage />} />
+          <Route path="/login" element={<LoginPage />} />
+        </Route>
 
-        <Box sx={{ flexGrow: 1, width: '100%' }}>
-          <Routes>
-            {/* Public Routes */}
-            <Route path="/" element={<LandingPage />} />
-            <Route path="/signup" element={<SignUpPage />} />
-            <Route path="/login" element={<LoginPage />} />
+        <Route element={<ProtectedRoute />}>
+          <Route element={<AppLayout />}>
+            <Route path="/dashboard" element={<DashboardPage />} />
+            <Route path="/exercises" element={<ExercisesPage />} />
+            <Route path="/mood" element={<MoodPage />} />
+            <Route path="/goals" element={<GoalsPage />} />
+            <Route path="/community" element={<CommunityPage />} />
+            <Route path="/peer-support" element={<PeerSupportPage />} />
+            <Route path="/reminders" element={<RemindersPage />} />
+          </Route>
+        </Route>
 
-            {/* Protected Routes */}
-            <Route
-              path="/dashboard"
-              element={
-                <ProtectedRoute>
-                  <DashboardPage />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/exercises"
-              element={
-                <ProtectedRoute>
-                  <ExercisesPage />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/mood"
-              element={
-                <ProtectedRoute>
-                  <MoodPage />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/peer-support"
-              element={
-                <ProtectedRoute>
-                  <PeerSupportPage />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/reminders"
-              element={
-                <ProtectedRoute>
-                  <RemindersPage />
-                </ProtectedRoute>
-              }
-            />
-
-            {/* Catch-all */}
-            <Route path="*" element={<Navigate to="/" replace />} />
-          </Routes>
-        </Box>
-
-        {/* Footer */}
-        <Box
-          component="footer"
-          sx={{
-            py: 3,
-            px: 2,
-            mt: 'auto',
-            backgroundColor: '#FFFFFF',
-            borderTop: '1px solid rgba(0, 0, 0, 0.08)',
-          }}
-        >
-          <Container maxWidth="lg">
-            <Stack
-              direction={{ xs: 'column', sm: 'row' }}
-              justifyContent="space-between"
-              alignItems="center"
-              spacing={2}
-            >
-              <Typography variant="body2" color="text.secondary">
-                © {new Date().getFullYear()} Mindmingle. Your mental wellness companion.
-              </Typography>
-              <Typography variant="caption" color="text.secondary" sx={{ textAlign: { xs: 'center', sm: 'right' } }}>
-                Not medical advice. In crisis? Call or text <strong>988</strong> (USA/Canada) or contact local emergency services.
-              </Typography>
-            </Stack>
-          </Container>
-        </Box>
-      </Box>
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
     </BrowserRouter>
   );
 }

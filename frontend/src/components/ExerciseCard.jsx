@@ -1,90 +1,27 @@
 import React, { useState } from 'react';
-import {
-  Card,
-  CardContent,
-  CardActions,
-  Typography,
-  Button,
-  Collapse,
-  Box,
-  List,
-  ListItem,
-  ListItemIcon,
-  ListItemText,
-  Chip,
-  Divider,
-} from '@mui/material';
-import SelfImprovementIcon from '@mui/icons-material/SelfImprovement';
+import { Card, CardContent, CardActions, Typography, Button, Collapse, Box, Chip } from '@mui/material';
+import SelfImprovementIcon from '@mui/icons-material/SelfImprovementOutlined';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import ExpandLessIcon from '@mui/icons-material/ExpandLess';
-import CheckCircleOutlineIcon from '@mui/icons-material/CheckCircleOutline';
+import IconBadge from './common/IconBadge';
+import { tones } from '../theme/palette';
 
-const ExerciseCard = ({ exercise }) => {
+const ExerciseCard = ({ exercise, tone = 'sage' }) => {
   const [expanded, setExpanded] = useState(false);
-
   const { id, title, description, instructions = [] } = exercise;
 
-  const handleToggle = () => {
-    setExpanded((prev) => !prev);
-  };
-
   return (
-    <Card
-      elevation={1}
-      sx={{
-        display: 'flex',
-        flexDirection: 'column',
-        height: '100%',
-        transition: 'transform 0.2s ease, box-shadow 0.2s ease',
-        '&:hover': {
-          boxShadow: '0 6px 20px rgba(77, 182, 172, 0.2)',
-          transform: 'translateY(-2px)',
-        },
-      }}
-    >
+    <Card sx={{ display: 'flex', flexDirection: 'column', height: '100%', backgroundColor: tones[tone].bg, transition: 'transform .2s, box-shadow .2s', '&:hover': { transform: 'translateY(-2px)', boxShadow: '0 8px 24px rgba(47,79,62,0.12)' } }}>
       <CardContent sx={{ flexGrow: 1, pb: 1 }}>
-        <Box
-          sx={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            mb: 1.5,
-          }}
-        >
-          <Box
-            sx={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              width: 42,
-              height: 42,
-              borderRadius: '50%',
-              backgroundColor: 'rgba(77, 182, 172, 0.15)',
-              color: 'primary.dark',
-            }}
-          >
+        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 1.5 }}>
+          <IconBadge tone={tone} size={48} sx={{ backgroundColor: 'rgba(255,255,255,0.7)' }}>
             <SelfImprovementIcon />
-          </Box>
-          <Chip
-            label={`${instructions.length} steps`}
-            size="small"
-            sx={{
-              backgroundColor: 'rgba(206, 147, 216, 0.2)',
-              color: '#6a1b9a',
-              fontWeight: 600,
-            }}
-          />
+          </IconBadge>
+          <Chip label={`${instructions.length} steps`} size="small" sx={{ backgroundColor: 'rgba(255,255,255,0.7)', color: tones[tone].fg }} />
         </Box>
-
-        <Typography
-          variant="h6"
-          component="h2"
-          gutterBottom
-          sx={{ fontWeight: 600, color: 'text.primary' }}
-        >
+        <Typography variant="h6" component="h2" gutterBottom>
           {title}
         </Typography>
-
         <Typography variant="body2" color="text.secondary" sx={{ lineHeight: 1.6 }}>
           {description}
         </Typography>
@@ -95,68 +32,35 @@ const ExerciseCard = ({ exercise }) => {
           fullWidth
           variant="outlined"
           color="primary"
-          onClick={handleToggle}
+          onClick={() => setExpanded((prev) => !prev)}
           aria-expanded={expanded}
           aria-controls={`instructions-panel-${id}`}
           endIcon={expanded ? <ExpandLessIcon /> : <ExpandMoreIcon />}
-          sx={{
-            borderWidth: '1.5px',
-            '&:hover': { borderWidth: '1.5px' },
-          }}
+          sx={{ backgroundColor: 'rgba(255,255,255,0.6)' }}
         >
           {expanded ? 'Hide Instructions' : 'View Instructions'}
         </Button>
 
         <Collapse in={expanded} timeout="auto" unmountOnExit sx={{ width: '100%' }}>
-          <Box
-            id={`instructions-panel-${id}`}
-            sx={{
-              mt: 2,
-              p: 2,
-              backgroundColor: 'background.default',
-              borderRadius: '8px',
-              border: '1px solid rgba(0, 0, 0, 0.06)',
-            }}
-          >
-            <Typography
-              variant="subtitle2"
-              sx={{ fontWeight: 700, mb: 1, color: 'primary.dark' }}
-            >
+          <Box id={`instructions-panel-${id}`} sx={{ mt: 2, p: 2, backgroundColor: '#FFFFFF', borderRadius: '12px' }}>
+            <Typography variant="subtitle2" sx={{ fontWeight: 700, mb: 1.5, color: 'primary.dark' }}>
               Step-by-Step Guide
             </Typography>
-            <Divider sx={{ mb: 1.5 }} />
-            <List dense disablePadding>
+            <Box component="ol" sx={{ listStyle: 'none', m: 0, p: 0, display: 'grid', gap: 1.25 }}>
               {instructions.map((step, idx) => (
-                <ListItem
-                  key={idx}
-                  disableGutters
-                  alignItems="flex-start"
-                  sx={{ py: 0.75 }}
-                >
-                  <ListItemIcon sx={{ minWidth: 28, mt: '2px' }}>
-                    <CheckCircleOutlineIcon
-                      sx={{ fontSize: 18, color: 'primary.main' }}
-                    />
-                  </ListItemIcon>
-                  <ListItemText
-                    primary={
-                      <Typography
-                        variant="body2"
-                        sx={{ color: 'text.primary', lineHeight: 1.5 }}
-                      >
-                        <Box
-                          component="span"
-                          sx={{ fontWeight: 600, mr: 0.5, color: 'text.secondary' }}
-                        >
-                          Step {idx + 1}:
-                        </Box>
-                        {step}
-                      </Typography>
-                    }
-                  />
-                </ListItem>
+                <Box component="li" key={idx} sx={{ display: 'flex', gap: 1.5, alignItems: 'flex-start' }}>
+                  <IconBadge tone={tone} size={24} sx={{ fontSize: 12, fontWeight: 700 }}>
+                    {idx + 1}
+                  </IconBadge>
+                  <Typography variant="body2" sx={{ lineHeight: 1.5 }}>
+                    <Box component="span" sx={{ position: 'absolute', left: -9999 }}>
+                      Step {idx + 1}:{' '}
+                    </Box>
+                    {step}
+                  </Typography>
+                </Box>
               ))}
-            </List>
+            </Box>
           </Box>
         </Collapse>
       </CardActions>
