@@ -384,7 +384,11 @@ Done. Restart the backend (nodemon does it automatically with `npm run dev`), an
 
 ### L. Anonymous chat and mood discovery
 
-- **Polling speed:** `FE/hooks/useChatMessages.js` (thread, 4 s), `useConversations.js` (inbox, 5 s), `useUnreadCount.js` (badge, 10 s). Lower numbers feel faster but send more requests. Upgrade path: WebSockets or Socket.IO, replacing the polling hooks only. The REST endpoints can stay as the history source.
+- **How real-time works:** chat uses Socket.IO. The browser keeps one connection while logged in (`FE/realtime/socket.js`, connected by `AppLayout`). Sending goes through `message:send` with an ack. The server pushes `message:new` to both participants and `chat:read` to the reader's tabs. History is still loaded over REST (`GET /chats/:id/messages`). If the socket is down, sending falls back to the REST endpoint, and everything resyncs on reconnect.
+- **Add a new live event:** emit it from a service or controller with `emitToUser(userId, 'event:name', payload)` (`BE/realtime/emitter.js`), then subscribe in a hook with `useSocketEvent('event:name', handler)`.
+- **Add a client-to-server event:** add a `socket.on('x', ...)` handler in `BE/realtime/socket.js` that calls a service function. Never put business logic in the socket file.
+- **Socket URL:** derived from `VITE_API_BASE_URL` (its origin). Behind a proxy, make sure WebSocket upgrades are allowed on the same host.
+- **Socket CORS:** `BE/realtime/socket.js` uses `origin: true` (any origin), like the REST CORS. Set it to your real domain before deploying.
 - **Message length:** see the sync table.
 - **How many messages load:** `MAX_MESSAGES` (200) in `BE/controllers/chatController.js`.
 - **How many people show for a mood:** `MAX_PEOPLE` (20) in `BE/controllers/communityController.js`.
@@ -511,7 +515,7 @@ Commit before experimenting. `git restore <file>` undoes uncommitted edits to a 
 ## 10. Known gaps (good next projects)
 
 - **Notifications:** reminders are saved but never sent. This needs a scheduler (for example `node-cron`) plus email or web push.
-- **Chat upgrades:** real-time delivery (sockets instead of polling), blocking and reporting, typing and read indicators, and deleting a conversation.
+- **Chat upgrades:** typing and "seen" indicators, rate-limiting sends, blocking and reporting, and deleting a conversation. A single Node process is assumed. To run several instances, add the Socket.IO Redis adapter.
 - **Peer support page:** it still only stores a request. It could be merged with the new chat.
 - **Community:** replies, deleting your own posts and reporting.
 - **Settings and profile:** edit name or password, delete account (the wireframe's Settings page).

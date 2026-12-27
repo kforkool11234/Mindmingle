@@ -1,10 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { getUnreadCount } from '../api/chats';
-import usePolling from './usePolling';
+import useSocketEvent from './useSocketEvent';
 
-const POLL_MS = 10000;
-
-// Total unread chat messages. Pass a changing `refreshKey` (e.g. the current path) to refresh on navigation.
+// Total unread chat messages, kept live by the socket. `refreshKey` (e.g. the current path) forces a refetch.
 export default function useUnreadCount(refreshKey) {
   const [count, setCount] = useState(0);
 
@@ -20,6 +18,11 @@ export default function useUnreadCount(refreshKey) {
     refresh();
   }, [refresh, refreshKey]);
 
-  usePolling(refresh, POLL_MS);
+  useSocketEvent('message:new', (e) => {
+    if (!e.message.mine) refresh();
+  });
+  useSocketEvent('chat:read', refresh);
+  useSocketEvent('connect', refresh); // catches anything missed while offline
+
   return count;
 }

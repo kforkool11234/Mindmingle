@@ -3,13 +3,14 @@ const Conversation = require('../models/Conversation');
 const Message = require('../models/Message');
 const Post = require('../models/Post');
 const { aliasForUser } = require('../utils/alias');
+const chatService = require('../services/chatService');
+const { emitToUser } = require('../realtime/emitter');
 
 const MAX_CONVERSATIONS = 50;
 const MAX_MESSAGES = 200;
 
 const pairKey = (a, b) => [String(a), String(b)].sort().join('_');
-const partnerId = (conversation, userId) => conversation.participants.find((id) => id.toString() !== String(userId));
-const findMine = (id, userId) => Conversation.findOne({ _id: id, participants: userId });
+const { partnerId, findMine } = chatService;
 
 // Starts (or reopens) a chat with the author of a post. Only aliases are ever returned.
 const startChat = async (req, res, next) => {
@@ -97,10 +98,12 @@ const getMessages = async (req, res, next) => {
     const conversation = await findMine(req.params.id, req.userId);
     if (!conversation) return res.status(404).json({ error: 'Conversation not found' });
 
-    await Message.updateMany(
+    const read = await Message.updateMany(
       { conversationId: conversation._id, senderId: { $ne: req.userId }, readAt: null },
       { $set: { readAt: new Date() } }
     );
+    // Lets the reader's other tabs refresh their unread badge.
+    if (read.modifiedCount) emitToUser(req.userId, 'chat:read', { conversationId: conversation._id.toString() });
 
     const messages = await Message.find({ conversationId: conversation._id }).sort({ createdAt: -1 }).limit(MAX_MESSAGES);
 
@@ -120,18 +123,9 @@ const getMessages = async (req, res, next) => {
 
 const sendMessage = async (req, res, next) => {
   try {
-    const conversation = await findMine(req.params.id, req.userId);
-    if (!conversation) return res.status(404).json({ error: 'Conversation not found' });
-
-    const message = await Message.create({ conversationId: conversation._id, senderId: req.userId, body: req.body.body });
-    await Conversation.updateOne(
-      { _id: conversation._id },
-      { $set: { lastMessage: message.body.slice(0, 100), lastMessageAt: message.createdAt } }
-    );
-
-    return res.status(201).json({
-      message: { id: message._id.toString(), body: message.body, mine: true, createdAt: message.createdAt.toISOString() }
-    });
+    const result = await chatService.sendMessage({ userId: req.userId, conversationId: req.params.id, body: req.body.body });
+    if (result.error) return res.status(result.error.status).json({ error: result.error.message });
+    return res.status(201).json({ message: result.message });
   } catch (error) {
     next(error);
   }

@@ -4,6 +4,7 @@ import { Avatar, Box, IconButton, Paper, TextField, Typography } from '@mui/mate
 import SendIcon from '@mui/icons-material/Send';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import useChatMessages from '../hooks/useChatMessages';
+import useSocketStatus from '../hooks/useSocketStatus';
 import MessageBubble from './MessageBubble';
 import AlertMessage from './AlertMessage';
 import LoadingSpinner from './LoadingSpinner';
@@ -14,6 +15,7 @@ export const MAX_MESSAGE_LENGTH = 1000;
 
 const ChatWindow = ({ conversationId }) => {
   const { messages, partnerAlias, loading, error, setError, sending, send } = useChatMessages(conversationId);
+  const online = useSocketStatus();
   const [draft, setDraft] = useState('');
   const endRef = useRef(null);
 
@@ -48,7 +50,7 @@ const ChatWindow = ({ conversationId }) => {
             {partnerAlias || 'Loading...'}
           </Typography>
           <Typography variant="caption" color="text.secondary">
-            Anonymous chat. Never share personal details.
+            {online ? 'Anonymous chat. Never share personal details.' : 'Reconnecting… messages will still send.'}
           </Typography>
         </Box>
       </Box>

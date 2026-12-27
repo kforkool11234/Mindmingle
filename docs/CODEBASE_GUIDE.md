@@ -92,6 +92,11 @@ All routes below are under `/api/v1`. "Auth" means JWT is required.
 | `models/Conversation.js` | Two `participants`, a unique `pairKey` (the two ids sorted and joined, so each pair has one conversation), `lastMessage` and `lastMessageAt` (null until the first message, so empty chats stay out of the inbox). |
 | `models/Message.js` | `conversationId`, `senderId`, `body` (≤1000), `readAt` (null = unread). |
 | `routes/chats.js` | `POST /chats`, `GET /chats`, `GET /chats/unread-count`, `GET`/`POST /chats/:id/messages`. |
+| `services/chatService.js` | `sendMessage()`: the one place messages are validated, saved and pushed live. Both the REST endpoint and the socket handler call it. |
+| `realtime/socket.js` | `initSocket(httpServer)` attaches Socket.IO. The handshake must carry the same JWT as the REST API. Each user joins a private room `user:<id>`. The `message:send` event (with an ack) calls `chatService.sendMessage`. |
+| `realtime/emitter.js` | Holds the socket server so services and controllers can call `emitToUser(userId, event, payload)` without importing the socket setup. It does nothing until the socket is initialised (so REST-only tests work). |
+| `server.js` | Creates an `http.Server` around the Express app and calls `initSocket`. |
+| Events | Server to client: `message:new` `{conversationId, message, senderAlias?}` (sent to both participants, with `mine` set per recipient, so the sender's other tabs stay in sync) and `chat:read` `{conversationId}` (sent to the reader's tabs). |
 | `controllers/chatController.js` | `startChat` finds the post author, rejects chatting with yourself, and upserts the conversation by `pairKey`. A unique-index race is retried. `getConversations` returns partner alias, last message and unread counts. `getMessages` returns 404 unless you are a participant, marks the partner's messages read, and returns the last 200. `sendMessage` stores the message and updates the conversation preview. Only aliases are ever returned. |
 | `community` additions | `Post.mood` is required by the route for new posts (old posts may have none). `GET /community/posts?mood=` filters. `GET /community/people?mood=` groups recent posts by author and returns alias, post count and the latest post id. It excludes you and never includes user ids. |
 
@@ -157,10 +162,12 @@ Jest and Supertest run against an in-memory MongoDB (`testHelper.js` provides `c
 | File | What it does |
 |---|---|
 | `api/chats.js`, `api/community.js` (`getPeople`) | HTTP calls for chats and people search. |
-| `hooks/usePolling.js` | Runs a callback every N ms while the tab is visible. |
-| `hooks/useChatMessages.js` | Loads one thread, polls every 4 s, and sends messages. |
-| `hooks/useConversations.js` | The inbox, polled every 5 s. |
-| `hooks/useUnreadCount.js` | Unread total for the sidebar badge, polled every 10 s and refreshed on each navigation. |
+| `config.js` | `API_BASE_URL` and `SOCKET_URL` (the API origin), shared by axios and the socket. |
+| `realtime/socket.js` | One shared Socket.IO connection per tab. It reads the JWT from `localStorage` on every (re)connect. `connectSocket` and `disconnectSocket` are called by `AppLayout`, so the socket lives only while the user is logged in. |
+| `hooks/useSocketEvent.js`, `useSocketStatus.js` | Subscribe to a socket event for a component's lifetime. Report whether the socket is connected. |
+| `hooks/useChatMessages.js` | Loads a thread, appends live messages, resyncs on reconnect, and sends over the socket (falls back to REST while offline). |
+| `hooks/useConversations.js` | The inbox. It reloads on `message:new`, `chat:read` and `connect`. |
+| `hooks/useUnreadCount.js` | Sidebar badge total. It refreshes on socket events and on every navigation. |
 | `hooks/useStartChat.js` | Starts a chat from a post id, then navigates to `/messages/:id`. |
 | `hooks/useMoodPeople.js` | People who posted with a given mood. |
 | `components/MoodPeople.jsx` | The "People feeling X" panel with Chat buttons. |

@@ -1,10 +1,11 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import { Box, Container, Drawer, IconButton, Typography } from '@mui/material';
 import MenuIcon from '@mui/icons-material/Menu';
 import Sidebar, { SIDEBAR_WIDTH } from '../components/layout/Sidebar';
 import Brand from '../components/common/Brand';
 import useUnreadCount from '../hooks/useUnreadCount';
+import { connectSocket, disconnectSocket } from '../realtime/socket';
 
 const drawerPaper = { width: SIDEBAR_WIDTH, borderRight: '1px solid', borderColor: 'divider' };
 
@@ -14,6 +15,12 @@ const AppLayout = () => {
   const close = () => setOpen(false);
   const { pathname } = useLocation();
   const unread = useUnreadCount(pathname);
+
+  // One live connection while the user is inside the logged-in app.
+  useEffect(() => {
+    connectSocket();
+    return disconnectSocket;
+  }, []);
 
   return (
     <Box sx={{ display: 'flex', minHeight: '100vh' }}>

@@ -1,11 +1,25 @@
 import { useCallback, useEffect, useState } from 'react';
-import { getMessages, sendMessage } from '../api/chats';
+import { getMessages, sendMessage as sendMessageRest } from '../api/chats';
+import { getSocket } from '../realtime/socket';
 import { getErrorMessage } from '../utils/errors';
-import usePolling from './usePolling';
+import useSocketEvent from './useSocketEvent';
 
-const POLL_MS = 4000;
+const ACK_TIMEOUT_MS = 8000;
 
-// Loads a thread, keeps it fresh by polling, and sends messages.
+const appendUnique = (list, message) => (list.some((m) => m.id === message.id) ? list : [...list, message]);
+
+// Sends over the socket and resolves with the saved message (rejects with the server's error text).
+const sendViaSocket = (conversationId, body) =>
+  new Promise((resolve, reject) => {
+    getSocket()
+      .timeout(ACK_TIMEOUT_MS)
+      .emit('message:send', { conversationId, body }, (err, res) => {
+        if (err) return reject(new Error('No response from the server. Please try again.'));
+        return res.ok ? resolve(res.message) : reject(new Error(res.error));
+      });
+  });
+
+// Loads one thread and keeps it live over the socket. Falls back to REST for sending while offline.
 export default function useChatMessages(conversationId) {
   const [messages, setMessages] = useState([]);
   const [partnerAlias, setPartnerAlias] = useState('');
@@ -15,7 +29,7 @@ export default function useChatMessages(conversationId) {
 
   const load = useCallback(async () => {
     try {
-      const data = await getMessages(conversationId);
+      const data = await getMessages(conversationId); // also marks the partner's messages as read
       setMessages(data.messages);
       setPartnerAlias(data.partnerAlias);
       setError('');
@@ -32,14 +46,21 @@ export default function useChatMessages(conversationId) {
     load();
   }, [load]);
 
-  usePolling(load, POLL_MS);
+  useSocketEvent('message:new', (event) => {
+    if (event.conversationId !== conversationId) return;
+    if (event.message.mine) setMessages((prev) => appendUnique(prev, event.message));
+    else load(); // reloading also marks the new message as read
+  });
+  useSocketEvent('connect', load); // resync after a dropped connection
 
   // Resolves true when sent, so the composer knows whether to clear its input.
   const send = async (body) => {
     setSending(true);
     try {
-      const { message } = await sendMessage(conversationId, body);
-      setMessages((prev) => [...prev, message]);
+      const message = getSocket().connected
+        ? await sendViaSocket(conversationId, body)
+        : (await sendMessageRest(conversationId, body)).message;
+      setMessages((prev) => appendUnique(prev, message));
       setError('');
       return true;
     } catch (err) {

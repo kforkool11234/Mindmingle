@@ -18,7 +18,7 @@
 | Wellness Reminders | ✅ Complete |
 | Goals, progress & achievements | ✅ Complete |
 | Anonymous community feed (post with mood, filter, search, like) | ✅ Complete |
-| Find people by mood + anonymous 1:1 chat (polling) | ✅ Complete |
+| Find people by mood + anonymous 1:1 chat (real-time over Socket.IO) | ✅ Complete |
 | Mobile Responsive (all pages) | ✅ Complete |
 | Protected Routes | ✅ Complete |
 | Backend API Tests (Jest/Supertest) | ✅ Complete |
@@ -286,7 +286,9 @@ npm test
 | GET | `/chats` | JWT | My conversations (alias, last message, unread) → 200 |
 | GET | `/chats/unread-count` | JWT | Total unread messages → 200 |
 | GET | `/chats/:id/messages` | JWT | Thread (marks partner's messages read) → 200 |
-| POST | `/chats/:id/messages` | JWT | Send message `{body}` → 201 |
+| POST | `/chats/:id/messages` | JWT | Send message `{body}` → 201 (REST fallback; the app sends over the socket) |
+| WS | `message:send` → ack | JWT (handshake `auth.token`) | Send message in real time |
+| WS | `message:new`, `chat:read` | | Server events pushed to the user's private room |
 | POST | `/reminders` | JWT | Create reminder → 201 |
 | GET | `/reminders` | JWT | List user's reminders → 200 |
 | GET | `/mobile-accessibility` | Public | Mobile support status → 200 |
