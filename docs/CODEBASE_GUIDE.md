@@ -84,6 +84,17 @@ All routes below are under `/api/v1`. "Auth" means JWT is required.
 | `community.js` | `GET /community/posts?category=&q=`, `POST /community/posts`, `POST /community/posts/:id/like`, Auth | `communityController.js`: list returns the newest 50, filtered by category and a case-insensitive search. The search text is regex-escaped, so user input cannot inject patterns. Each post is serialised with `likeCount`, `liked` and `mine`, and never includes `userId`. Create stores a stable alias. `toggleLike` adds or removes the user's id (`$addToSet` / `$pull`). |
 | `mobile.js` | `GET /mobile-accessibility` (public) | `mobileController.js` returns a static status JSON. |
 
+**Anonymous chat and mood discovery**
+
+| File | What it does |
+|---|---|
+| `constants/moods.js` | Single backend list of valid moods, used by `MoodEntry`, `Post` and the mood and community routes. |
+| `models/Conversation.js` | Two `participants`, a unique `pairKey` (the two ids sorted and joined, so each pair has one conversation), `lastMessage` and `lastMessageAt` (null until the first message, so empty chats stay out of the inbox). |
+| `models/Message.js` | `conversationId`, `senderId`, `body` (≤1000), `readAt` (null = unread). |
+| `routes/chats.js` | `POST /chats`, `GET /chats`, `GET /chats/unread-count`, `GET`/`POST /chats/:id/messages`. |
+| `controllers/chatController.js` | `startChat` finds the post author, rejects chatting with yourself, and upserts the conversation by `pairKey`. A unique-index race is retried. `getConversations` returns partner alias, last message and unread counts. `getMessages` returns 404 unless you are a participant, marks the partner's messages read, and returns the last 200. `sendMessage` stores the message and updates the conversation preview. Only aliases are ever returned. |
+| `community` additions | `Post.mood` is required by the route for new posts (old posts may have none). `GET /community/posts?mood=` filters. `GET /community/people?mood=` groups recent posts by author and returns alias, post count and the latest post id. It excludes you and never includes user ids. |
+
 ### 3.6 Utilities
 
 `utils/alias.js` has `aliasForUser(userId)`, which computes `Anonymous_` plus the first 6 hex characters of an HMAC-SHA256 of the user id, keyed with `JWT_SECRET`. The same user always gets the same alias, and the alias cannot be traced back to the id.
@@ -140,6 +151,22 @@ Jest and Supertest run against an in-memory MongoDB (`testHelper.js` provides `c
 | `useMoodHistory`, `useReminders`, `useExercises`, `useGoals` / `useAchievements`, `useCommunityPosts(filters)` | One-line wrappers that bind `useApiResource` to a specific API call and response key. |
 | `useSubmitAction(action, {fallbackError, defaultSuccess, onDone})` | Wraps a form submit. It returns `{submit, loading, error, success, result, clear}`. `submit(payload, resetForm)` runs the action, sets the success message (`data.message` or the default), calls `resetForm`, then awaits `onDone` (usually a list reload). Pages use it for all create/record actions. |
 | `useDebouncedValue(value, ms)` | Delays a changing value, used for the community search box. |
+
+**Chat and mood discovery (frontend)**
+
+| File | What it does |
+|---|---|
+| `api/chats.js`, `api/community.js` (`getPeople`) | HTTP calls for chats and people search. |
+| `hooks/usePolling.js` | Runs a callback every N ms while the tab is visible. |
+| `hooks/useChatMessages.js` | Loads one thread, polls every 4 s, and sends messages. |
+| `hooks/useConversations.js` | The inbox, polled every 5 s. |
+| `hooks/useUnreadCount.js` | Unread total for the sidebar badge, polled every 10 s and refreshed on each navigation. |
+| `hooks/useStartChat.js` | Starts a chat from a post id, then navigates to `/messages/:id`. |
+| `hooks/useMoodPeople.js` | People who posted with a given mood. |
+| `components/MoodPeople.jsx` | The "People feeling X" panel with Chat buttons. |
+| `components/ConversationList.jsx`, `ChatWindow.jsx`, `MessageBubble.jsx` | The inbox, the chat pane (Enter sends, Shift+Enter adds a new line) and one message. |
+| `pages/MessagesPage.jsx` | Two panes on desktop. On phones it shows the list or the open chat. Routes: `/messages` and `/messages/:conversationId`. |
+| `PostComposer`, `PostCard`, `CommunityPage` | The composer requires a mood. Cards show the mood chip and a Chat button (not on your own posts). The page has a mood filter row. |
 
 ### 4.6 Theme and constants
 

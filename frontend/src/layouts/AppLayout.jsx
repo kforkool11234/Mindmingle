@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
-import { Outlet } from 'react-router-dom';
+import { Outlet, useLocation } from 'react-router-dom';
 import { Box, Container, Drawer, IconButton, Typography } from '@mui/material';
 import MenuIcon from '@mui/icons-material/Menu';
 import Sidebar, { SIDEBAR_WIDTH } from '../components/layout/Sidebar';
 import Brand from '../components/common/Brand';
+import useUnreadCount from '../hooks/useUnreadCount';
 
 const drawerPaper = { width: SIDEBAR_WIDTH, borderRight: '1px solid', borderColor: 'divider' };
 
@@ -11,12 +12,14 @@ const drawerPaper = { width: SIDEBAR_WIDTH, borderRight: '1px solid', borderColo
 const AppLayout = () => {
   const [open, setOpen] = useState(false);
   const close = () => setOpen(false);
+  const { pathname } = useLocation();
+  const unread = useUnreadCount(pathname);
 
   return (
     <Box sx={{ display: 'flex', minHeight: '100vh' }}>
       <Box component="aside" sx={{ display: { xs: 'none', md: 'block' }, width: SIDEBAR_WIDTH, flexShrink: 0 }}>
         <Drawer variant="permanent" open PaperProps={{ sx: drawerPaper }}>
-          <Sidebar />
+          <Sidebar unreadMessages={unread} />
         </Drawer>
       </Box>
       <Drawer
@@ -27,7 +30,7 @@ const AppLayout = () => {
         sx={{ display: { xs: 'block', md: 'none' } }}
         PaperProps={{ sx: drawerPaper }}
       >
-        <Sidebar onNavigate={close} />
+        <Sidebar onNavigate={close} unreadMessages={unread} />
       </Drawer>
 
       <Box sx={{ flexGrow: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>

@@ -17,7 +17,8 @@
 | Anonymous Peer Support | ✅ Complete |
 | Wellness Reminders | ✅ Complete |
 | Goals, progress & achievements | ✅ Complete |
-| Anonymous community feed (post, filter, search, like) | ✅ Complete |
+| Anonymous community feed (post with mood, filter, search, like) | ✅ Complete |
+| Find people by mood + anonymous 1:1 chat (polling) | ✅ Complete |
 | Mobile Responsive (all pages) | ✅ Complete |
 | Protected Routes | ✅ Complete |
 | Backend API Tests (Jest/Supertest) | ✅ Complete |
@@ -280,6 +281,12 @@ npm test
 | GET | `/community/posts?category=&q=` | JWT | List anonymous posts (newest first, max 50) → 200 |
 | POST | `/community/posts` | JWT | Share post `{body, category}` → 201 |
 | POST | `/community/posts/:id/like` | JWT | Toggle like → 200 |
+| GET | `/community/people?mood=` | JWT | Aliases of recent posters with that mood → 200 |
+| POST | `/chats` | JWT | Start/reopen 1:1 chat with a post's author `{postId}` → 200 |
+| GET | `/chats` | JWT | My conversations (alias, last message, unread) → 200 |
+| GET | `/chats/unread-count` | JWT | Total unread messages → 200 |
+| GET | `/chats/:id/messages` | JWT | Thread (marks partner's messages read) → 200 |
+| POST | `/chats/:id/messages` | JWT | Send message `{body}` → 201 |
 | POST | `/reminders` | JWT | Create reminder → 201 |
 | GET | `/reminders` | JWT | List user's reminders → 200 |
 | GET | `/mobile-accessibility` | Public | Mobile support status → 200 |

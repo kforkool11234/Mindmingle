@@ -52,7 +52,8 @@ If you change a value on one side, change the other. The first column is the sou
 
 | Value | Backend location(s) | Frontend location(s) |
 |---|---|---|
-| Mood names | `BE/models/MoodEntry.js` enum **and** `BE/routes/mood.js` `validMoods` | `FE/constants/moods.js` (`label`) |
+| Mood names | `BE/constants/moods.js` (the only backend place; the models and routes import it) | `FE/constants/moods.js` (`label`) |
+| Chat message max (1000) | `BE/models/Message.js` **and** `BE/routes/chats.js` | `FE/components/ChatWindow.jsx` (`MAX_MESSAGE_LENGTH`) |
 | Reminder frequencies | `BE/models/Reminder.js` enum **and** `BE/routes/reminders.js` `validFrequencies` | `FE/constants/reminders.js` `FREQUENCY_OPTIONS` (`value`) |
 | Reminder exercise names | not validated (any non-empty string is accepted) | `FE/constants/reminders.js` `EXERCISE_OPTIONS` |
 | Community categories | `BE/models/Post.js` `CATEGORIES` (the route reads it too) | `FE/constants/community.js` `POST_CATEGORIES` |
@@ -112,10 +113,10 @@ Optionally add the exercise name to `FE/constants/reminders.js` → `EXERCISE_OP
 
 ### D. Add, rename or remove a mood
 
-Do **all four**:
+Do **three** things:
 
-1. `BE/models/MoodEntry.js`: the `enum.values` array.
-2. `BE/routes/mood.js`: the `validMoods` array.
+1. `BE/constants/moods.js`: the `MOODS` array. The mood model, the mood route, the community post model and the community routes all read it.
+2. (Nothing else on the backend.)
 3. `FE/constants/moods.js`: add `{ label, emoji, bg, border, score }`. `score` places it on the chart, from 0.5 (low) to 5.5 (high).
 4. If you add a mood with a score, check the Y-axis labels in `FE/components/MoodTrendChart.jsx` (`Y_LABELS`). They only label the integer ticks 1–5.
 
@@ -381,6 +382,16 @@ Done. Restart the backend (nodemon does it automatically with `npm run dev`), an
 
 ---
 
+### L. Anonymous chat and mood discovery
+
+- **Polling speed:** `FE/hooks/useChatMessages.js` (thread, 4 s), `useConversations.js` (inbox, 5 s), `useUnreadCount.js` (badge, 10 s). Lower numbers feel faster but send more requests. Upgrade path: WebSockets or Socket.IO, replacing the polling hooks only. The REST endpoints can stay as the history source.
+- **Message length:** see the sync table.
+- **How many messages load:** `MAX_MESSAGES` (200) in `BE/controllers/chatController.js`.
+- **How many people show for a mood:** `MAX_PEOPLE` (20) in `BE/controllers/communityController.js`.
+- **Who can chat with whom:** `startChat` in `chatController.js`. This is where to add rules such as blocking a user, limiting new chats, or requiring consent before the first message.
+- **Anonymity rule:** never return `userId`, `participants`, `senderId`, name or email from chat or people endpoints. Only `aliasForUser(id)`. The tests (`chats.test.js`, `community.test.js`) assert this, so keep them green.
+- **Make mood optional on posts:** remove the `body('mood')...` line in `BE/routes/community.js` and the mood check in `FE/components/PostComposer.jsx`. Chat and filtering still work for posts that have a mood.
+
 ## 6. Recipes: configuration and infrastructure
 
 ### Environment variables
@@ -500,7 +511,8 @@ Commit before experimenting. `git restore <file>` undoes uncommitted edits to a 
 ## 10. Known gaps (good next projects)
 
 - **Notifications:** reminders are saved but never sent. This needs a scheduler (for example `node-cron`) plus email or web push.
-- **Live peer chat:** peer support stores a request only. This needs sockets (for example Socket.IO) and matching logic.
+- **Chat upgrades:** real-time delivery (sockets instead of polling), blocking and reporting, typing and read indicators, and deleting a conversation.
+- **Peer support page:** it still only stores a request. It could be merged with the new chat.
 - **Community:** replies, deleting your own posts and reporting.
 - **Settings and profile:** edit name or password, delete account (the wireframe's Settings page).
 - **Security hardening:** rate-limit the auth routes (for example `express-rate-limit`), tighten CORS, and consider httpOnly cookies instead of `localStorage` tokens.
