@@ -4,7 +4,7 @@
 
 ---
 
-> 📚 Docs: [Codebase guide](docs/CODEBASE_GUIDE.md) (what every file does) · [How to change anything](docs/HOW_TO_CHANGE_ANYTHING.md) (recipes, keep-in-sync table, troubleshooting)
+> 📚 Docs: **[Complete project guide](docs/PROJECT_GUIDE.md)** (start here: features, architecture, API, data model, FAQ) · [Codebase guide](docs/CODEBASE_GUIDE.md) (what every file does) · [How to change anything](docs/HOW_TO_CHANGE_ANYTHING.md) (recipes, keep-in-sync table, troubleshooting)
 
 ## 🌟 Features
 
